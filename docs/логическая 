@@ -1,0 +1,92 @@
+erDiagram
+    REGION {
+        int id_region PK
+        string name
+        string climate_zone
+        float area_km2
+    }
+    OWNER {
+        int id_owner PK
+        string full_name
+        string email
+        string phone
+        boolean is_verified
+    }
+    STATION_MODEL {
+        int id_model PK
+        string manufacturer
+        string model_name
+        string protocol
+    }
+    LICENSE {
+        int id_license PK
+        string license_number
+        date issue_date
+        date expiry_date
+        string type
+    }
+    STATION {
+        int id_station PK
+        string name
+        decimal latitude
+        decimal longitude
+        float altitude
+        string status
+        date install_date
+        int id_owner FK
+        int id_model FK
+        int id_license FK
+    }
+    MEASUREMENT {
+        int id_station PK, FK
+        timestamp measured_at PK
+        decimal temperature
+        decimal humidity
+        decimal pressure
+        decimal wind_speed
+    }
+    SENSOR {
+        int id_sensor PK
+        string manufacturer
+        decimal accuracy
+        string sensor_type
+    }
+    TEMP_SENSOR {
+        int id_sensor PK, FK
+        decimal temp_min
+        decimal temp_max
+        string unit
+    }
+    PRESSURE_SENSOR {
+        int id_sensor PK, FK
+        decimal pressure_min
+        decimal pressure_max
+        decimal sensitivity
+    }
+    REGION_STATION {
+        int id_region PK, FK
+        int id_station PK, FK
+        date association_date
+    }
+    STATION_SENSOR {
+        int id_station PK, FK
+        int id_sensor PK, FK
+        date install_date
+    }
+    STATION_NEIGHBOR {
+        int id_station PK, FK
+        int id_neighbor PK, FK
+        float distance_km
+    }
+
+    REGION ||--o{ REGION_STATION : "содержит"
+    STATION ||--o{ REGION_STATION : "находится в"
+    OWNER ||--o{ STATION : "владеет"
+    STATION_MODEL ||--o{ STATION : "описывает"
+    STATION ||--|| LICENSE : "имеет"
+    STATION ||--o{ MEASUREMENT : "генерирует"
+    SENSOR ||--o{ TEMP_SENSOR : "ISA"
+    SENSOR ||--o{ PRESSURE_SENSOR : "ISA"
+    STATION ||--o{ STATION_SENSOR : "оснащена"
+    SENSOR ||--o{ STATION_SENSOR : "установлен"
+    STATION ||--o{ STATION_NEIGHBOR : "соседствует"

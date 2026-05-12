@@ -1,0 +1,93 @@
+erDiagram
+    REGION {
+        SERIAL id_region PK
+        VARCHAR name "NOT NULL"
+        VARCHAR climate_zone "NOT NULL"
+        REAL area_km2 "NOT NULL"
+    }
+    OWNER {
+        SERIAL id_owner PK
+        VARCHAR full_name "NOT NULL"
+        VARCHAR email "NOT NULL"
+        VARCHAR phone "NOT NULL"
+        BOOLEAN is_verified "NOT NULL DEFAULT FALSE"
+    }
+    STATION_MODEL {
+        SERIAL id_model PK
+        VARCHAR manufacturer "NOT NULL"
+        VARCHAR model_name "NOT NULL"
+        VARCHAR protocol "NOT NULL"
+    }
+    LICENSE {
+        SERIAL id_license PK
+        VARCHAR license_number "NOT NULL UNIQUE"
+        DATE issue_date "NOT NULL"
+        DATE expiry_date "NOT NULL"
+        VARCHAR type "NOT NULL"
+    }
+    STATION {
+        SERIAL id_station PK
+        VARCHAR name "NOT NULL"
+        NUMERIC latitude "NOT NULL"
+        NUMERIC longitude "NOT NULL"
+        REAL altitude "NOT NULL"
+        VARCHAR status "NOT NULL"
+        DATE install_date "NOT NULL"
+        INTEGER id_owner "NOT NULL FK"
+        INTEGER id_model "NOT NULL FK"
+        INTEGER id_license "NOT NULL UNIQUE FK"
+    }
+    MEASUREMENT {
+        INTEGER id_station "PK NOT NULL FK"
+        TIMESTAMP measured_at "PK NOT NULL"
+        NUMERIC temperature "NOT NULL"
+        NUMERIC humidity "NOT NULL"
+        NUMERIC pressure "NOT NULL"
+        NUMERIC wind_speed "NOT NULL"
+    }
+    SENSOR {
+        SERIAL id_sensor PK
+        VARCHAR manufacturer "NOT NULL"
+        NUMERIC accuracy "NOT NULL"
+        VARCHAR sensor_type "NOT NULL CHECK (sensor_type IN ('temperature','pressure'))"
+    }
+    TEMP_SENSOR {
+        INTEGER id_sensor "PK NOT NULL FK"
+        NUMERIC temp_min "NOT NULL"
+        NUMERIC temp_max "NOT NULL"
+        VARCHAR unit "NOT NULL"
+    }
+    PRESSURE_SENSOR {
+        INTEGER id_sensor "PK NOT NULL FK"
+        NUMERIC pressure_min "NOT NULL"
+        NUMERIC pressure_max "NOT NULL"
+        NUMERIC sensitivity "NOT NULL"
+    }
+    REGION_STATION {
+        INTEGER id_region "PK NOT NULL FK"
+        INTEGER id_station "PK NOT NULL FK"
+        DATE association_date "NOT NULL"
+    }
+    STATION_SENSOR {
+        INTEGER id_station "PK NOT NULL FK"
+        INTEGER id_sensor "PK NOT NULL FK"
+        DATE install_date "NOT NULL"
+    }
+    STATION_NEIGHBOR {
+        INTEGER id_station "PK NOT NULL FK"
+        INTEGER id_neighbor "PK NOT NULL FK"
+        REAL distance_km "NOT NULL"
+        CONSTRAINT check_not_self "CHECK (id_station <> id_neighbor)"
+    }
+
+    REGION ||--o{ REGION_STATION : "содержит"
+    STATION ||--o{ REGION_STATION : "находится в"
+    OWNER ||--o{ STATION : "владеет"
+    STATION_MODEL ||--o{ STATION : "описывает"
+    STATION ||--|| LICENSE : "имеет"
+    STATION ||--o{ MEASUREMENT : "генерирует"
+    SENSOR ||--o{ TEMP_SENSOR : "ISA"
+    SENSOR ||--o{ PRESSURE_SENSOR : "ISA"
+    STATION ||--o{ STATION_SENSOR : "оснащена"
+    SENSOR ||--o{ STATION_SENSOR : "установлен"
+    STATION ||--o{ STATION_NEIGHBOR : "соседствует"

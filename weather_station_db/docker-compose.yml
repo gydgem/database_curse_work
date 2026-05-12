@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: weather_station_db
+    environment:
+      POSTGRES_DB: weather_station
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret123
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: weather_station_frontend
+    ports:
+      - "5000:5000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: weather_station
+      DB_USER: admin
+      DB_PASSWORD: secret123
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Метеостанции Беларуси - Просмотр таблиц БД</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #e6f0f9;
+            margin: 0;
+            padding: 24px;
+        }
+        .card {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        h1 {
+            background: #1e4663;
+            color: white;
+            margin: 0;
+            padding: 24px 28px;
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+        .toolbar {
+            background: #f8fbfe;
+            padding: 16px 28px;
+            border-bottom: 1px solid #d0e2f0;
+            display: flex;
+            align-items: baseline;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        label {
+            font-weight: 600;
+            color: #1e4663;
+        }
+        select {
+            padding: 8px 20px;
+            border-radius: 40px;
+            border: 1px solid #bdd4e8;
+            background: white;
+            font-size: 1rem;
+            min-width: 240px;
+            cursor: pointer;
+        }
+        .info {
+            font-size: 0.85rem;
+            background: #e3f0fa;
+            padding: 6px 16px;
+            border-radius: 30px;
+            color: #1e4663;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            padding: 24px 28px 32px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        th {
+            background: #2c5a7a;
+            color: white;
+            padding: 12px 10px;
+            text-align: left;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #e2edf5;
+            white-space: nowrap;
+        }
+        tr:hover td {
+            background-color: #f1f9ff;
+        }
+        .loader {
+            text-align: center;
+            padding: 40px;
+            color: #3a6b92;
+        }
+        .error {
+            background: #ffedea;
+            color: #b33;
+            padding: 20px;
+            border-radius: 20px;
+            margin: 20px;
+        }
+        footer {
+            background: #f0f5fa;
+            padding: 14px 28px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5c7f9c;
+            border-top: 1px solid #d9e6f2;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🌦️ Метеостанции Беларуси — живые данные из PostgreSQL</h1>
+    <div class="toolbar">
+        <div>
+            <label>📋 Таблица:</label>
+            <select id="tableSelect"></select>
+        </div>
+        <div class="info" id="rowInfo"></div>
+    </div>
+    <div class="table-wrapper">
+        <div id="tableContent">
+            <div class="loader">Загрузка списка таблиц...</div>
+        </div>
+    </div>
+    <footer>
+        ✅ Подключение к реальной БД (Docker PostgreSQL) | Flask API | переключение таблиц
+    </footer>
+</div>
+
+<script>
+    const tableSelect = document.getElementById('tableSelect');
+    const tableContent = document.getElementById('tableContent');
+    const rowInfo = document.getElementById('rowInfo');
+
+    async function loadTablesList() {
+        try {
+            const resp = await fetch('/api/tables');
+            if (!resp.ok) throw new Error('Ошибка загрузки списка таблиц');
+            const tables = await resp.json();
+
+            tableSelect.innerHTML = '<option value="">-- выберите таблицу --</option>';
+            for (const t of tables) {
+                const option = document.createElement('option');
+                option.value = t;
+                option.textContent = t;
+                tableSelect.appendChild(option);
+            }
+            tableSelect.disabled = false;
+            tableContent.innerHTML = '<div class="loader">Выберите таблицу для просмотра</div>';
+            rowInfo.textContent = '';
+        } catch (err) {
+            console.error(err);
+            tableContent.innerHTML = `<div class="error">⚠️ Не удалось загрузить список таблиц: ${err.message}</div>`;
+        }
+    }
+
+    // Загрузить данные выбранной таблицы
+    async function loadTableData(tableName) {
+        if (!tableName) {
+            tableContent.innerHTML = '<div class="loader">Выберите таблицу для просмотра</div>';
+            rowInfo.textContent = '';
+            return;
+        }
+
+        tableContent.innerHTML = '<div class="loader">Загрузка данных...</div>';
+        rowInfo.textContent = '';
+
+        try {
+            const resp = await fetch(`/api/table/${tableName}`);
+            if (!resp.ok) {
+                const errText = await resp.text();
+                throw new Error(`Ошибка ${resp.status}: ${errText}`);
+            }
+            const result = await resp.json();
+            if (result.error) throw new Error(result.error);
+
+            const { columns, data } = result;
+            if (!columns || columns.length === 0) {
+                tableContent.innerHTML = '<div class="loader">Таблица не содержит столбцов или недоступна</div>';
+                rowInfo.textContent = '0 строк';
+                return;
+            }
+
+            rowInfo.textContent = `📊 ${data.length} строк(и) (показаны первые 200)`;
+
+            let html = '<table><thead><tr>';
+            for (let col of columns) {
+                html += `<th>${escapeHtml(col)}</th>`;
+            }
+            html += '</tr></thead><tbody>';
+
+            for (let row of data) {
+                html += '<tr>';
+                for (let col of columns) {
+                    let val = row[col];
+                    if (val === null) val = '∅';
+                    else if (typeof val === 'object') val = JSON.stringify(val);
+                    else if (val === true) val = '✔';
+                    else if (val === false) val = '✘';
+                    html += `<td>${escapeHtml(String(val))}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table>';
+            tableContent.innerHTML = html;
+
+        } catch (err) {
+            console.error(err);
+            tableContent.innerHTML = `<div class="error"> Ошибка загрузки данных: ${err.message}</div>`;
+            rowInfo.textContent = 'ошибка';
+        }
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    tableSelect.addEventListener('change', (e) => {
+        const selected = e.target.value;
+        loadTableData(selected);
+    });
+
+    loadTablesList();
+</script>
+</body>
+</html>

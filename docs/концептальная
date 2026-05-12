@@ -1,0 +1,92 @@
+erDiagram
+    REGION {
+        int id_region PK "[M]"
+        string name "[M]"
+        string climate_zone "[M]"
+        float area_km2 "[M]"
+    }
+    OWNER {
+        int id_owner PK "[M]"
+        string full_name "[M]"
+        string email "[M]"
+        string phone "[M]"
+        boolean is_verified "[M]"
+    }
+    STATION_MODEL {
+        int id_model PK "[M]"
+        string manufacturer "[M]"
+        string model_name "[M]"
+        string protocol "[M]"
+    }
+    LICENSE {
+        int id_license PK "[M]"
+        string license_number "[M]"
+        date issue_date "[M]"
+        date expiry_date "[M]"
+        string type "[M]"
+    }
+    STATION {
+        int id_station PK "[M]"
+        string name "[M]"
+        decimal latitude "[M]"
+        decimal longitude "[M]"
+        float altitude "[M]"
+        string status "[M]"
+        date install_date "[M]"
+        int id_owner "[M]"
+        int id_model "[M]"
+        int id_license "[M]"
+    }
+    MEASUREMENT {
+        int id_station PK "[M]"
+        timestamp measured_at PK "[M]"
+        decimal temperature "[M]"
+        decimal humidity "[M]"
+        decimal pressure "[M]"
+        decimal wind_speed "[M]"
+    }
+    SENSOR {
+        int id_sensor PK "[M]"
+        string manufacturer "[M]"
+        decimal accuracy "[M]"
+        string sensor_type "[M]"
+    }
+    TEMP_SENSOR {
+        int id_sensor PK "[M]"
+        decimal temp_min "[M]"
+        decimal temp_max "[M]"
+        string unit "[M]"
+    }
+    PRESSURE_SENSOR {
+        int id_sensor PK "[M]"
+        decimal pressure_min "[M]"
+        decimal pressure_max "[M]"
+        decimal sensitivity "[M]"
+    }
+    REGION_STATION {
+        int id_region PK "[M]"
+        int id_station PK "[M]"
+        date association_date "[M]"
+    }
+    STATION_SENSOR {
+        int id_station PK "[M]"
+        int id_sensor PK "[M]"
+        date install_date "[M]"
+    }
+    STATION_NEIGHBOR {
+        int id_station PK "[M]"
+        int id_neighbor PK "[M]"
+        float distance_km "[M]"
+    }
+
+    REGION ||--o{ REGION_STATION : "содержит"
+    STATION ||--o{ REGION_STATION : "находится в"
+    OWNER ||--o{ STATION : "владеет"
+    STATION_MODEL ||--o{ STATION : "описывает"
+    STATION ||--|| LICENSE : "имеет"
+    STATION ||--o{ MEASUREMENT : "генерирует"
+    SENSOR ||--o{ TEMP_SENSOR : "ISA"
+    SENSOR ||--o{ PRESSURE_SENSOR : "ISA"
+    STATION ||--o{ STATION_SENSOR : "оснащена"
+    SENSOR ||--o{ STATION_SENSOR : "установлен"
+    STATION ||--o{ STATION_NEIGHBOR : "соседствует"
